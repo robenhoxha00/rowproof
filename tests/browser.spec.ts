@@ -151,6 +151,29 @@ test("renders source cells only for open records", async ({ page }) => {
   await expect(page.locator(".evidence")).toHaveCount(0);
 });
 
+test("keeps both reports when file selections complete together", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator('input[type="file"]').evaluateAll((inputs) => {
+    inputs.forEach((input, index) => {
+      const data = new DataTransfer();
+      data.items.add(
+        new File(["id,item\n1," + index], index + ".csv", { type: "text/csv" }),
+      );
+      (input as HTMLInputElement).files = data.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
+  await expect(page.getByText("0.csv", { exact: true })).toBeVisible({
+    timeout: 5000,
+  });
+  await expect(page.getByText("1.csv", { exact: true })).toBeVisible({
+    timeout: 5000,
+  });
+  await expect(page.getByLabel("Shared key")).toBeEnabled();
+});
+
 test("choose, preview and swap tab and comma separated reports", async ({
   page,
   browserName,
