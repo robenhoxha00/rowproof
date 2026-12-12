@@ -2,7 +2,7 @@
 
 Rowproof compares two CSV reports by ID, even if someone rearranged the rows or columns. When yesterday's `00123` appears as `123` today, you can inspect both records before deciding whether a spreadsheet dropped the zeros.
 
-[Run locally](#run-locally) · [How it works](#how-it-works) · [CI results](https://github.com/robenhoxha00/rowproof/actions/workflows/checks.yml)
+[Open the live demo](https://robenhoxha00.github.io/rowproof/) · [Run locally](#run-locally) · [How it works](#how-it-works) · [![Build and browser tests](https://github.com/robenhoxha00/rowproof/actions/workflows/checks.yml/badge.svg?branch=main&event=push)](https://github.com/robenhoxha00/rowproof/actions/workflows/checks.yml)
 
 ![Rowproof flags 00123 and 123 for review](docs/warning.png)
 
