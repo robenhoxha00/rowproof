@@ -1,6 +1,8 @@
 # Rowproof
 
-Compare two daily CSV reports by ID. Rows and columns can move. Rowproof shows which values changed and flags IDs that may have lost their leading zeros.
+Rowproof compares two CSV reports by ID, even if someone rearranged the rows or columns. When yesterday's `00123` appears as `123` today, you can inspect both records before deciding whether a spreadsheet dropped the zeros.
+
+[Run locally](#run-locally) · [How it works](#how-it-works) · [CI results](https://github.com/robenhoxha00/rowproof/actions/workflows/checks.yml)
 
 ![Rowproof flags 00123 and 123 for review](docs/warning.png)
 
@@ -12,6 +14,8 @@ Compare two daily CSV reports by ID. Rows and columns can move. Rowproof shows w
 4. Choose **Export JSON** to save the complete report, including rows hidden by filters.
 
 Each sample file contains four rows. Two IDs match across files, one changed and one stayed the same. The other rows account for two additions and two removals. The warning refers to one of each.
+
+[Inspect the changed row](docs/change.png) · [Preview the export](docs/export.png)
 
 ## Compare your own reports
 
@@ -31,21 +35,23 @@ Rowproof reads and compares files in your browser. The app keeps inputs in memor
 
 ## Run locally
 
-Install Node 26 LTS with npm. Open a terminal in this folder. To start the app, run `npm ci` followed by `npm run dev`. Open the address printed in your terminal, including `/rowproof/`.
-
-For a fresh setup that also installs the test browsers, run
+Use Node.js 26.13.1 or a newer 26.x release with npm.
 
 ```sh
+git clone https://github.com/robenhoxha00/rowproof.git
+cd rowproof
 npm ci
-npx playwright install chromium firefox
 npm run dev
 ```
 
+Open the address Vite prints in the terminal, including `/rowproof/`.
+
 ## Check your changes
 
-Stop the development server with Ctrl+C. Run these commands in order.
+Stop the development server with Ctrl+C. Install the Playwright browsers once per Playwright version.
 
 ```sh
+npx playwright install chromium firefox
 npm run lint
 npm run typecheck
 npm test
@@ -74,10 +80,10 @@ For N total rows, C columns and B input bytes, expected work is O(B + NC + C²) 
 
 ## Interface sources
 
-The interface uses [Emerald Slate](https://21st.dev/community/themes/emerald-slate) by serafimcloud. The two file selectors use [react-dropzone](https://react-dropzone.js.org/) and follow the [Joyco dropzone](https://21st.dev/@joyco/components/file-dropzone) interaction pattern. The theme and component references came from 21st.dev. Shared controls use [shadcn/ui](https://ui.shadcn.com/), Radix and Lucide.
+The interface uses [Emerald Slate](https://21st.dev/community/themes/emerald-slate) by serafimcloud. The two file selectors use [react-dropzone](https://react-dropzone.js.org/) and follow the [Joyco dropzone](https://21st.dev/@joyco/components/file-dropzone) interaction pattern. Shared controls use [shadcn/ui](https://ui.shadcn.com/), Radix and Lucide. See the [shadcn license](public/shadcn-LICENSE.md).
 
 ## Deployment and licenses
 
-Pushes and pull requests run checks. To deploy an approved release, select GitHub Actions in Pages settings. Run the workflow manually on main with **deploy** selected. Keep the repository name aligned with the Vite base path. [Vite paths](https://vite.dev/guide/build) · [Pages settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+[GitHub Actions](.github/workflows/checks.yml) checks pushes and pull requests. To deploy an approved release, select GitHub Actions in Pages settings. Run the workflow manually on main with **deploy** selected. Keep the repository name aligned with the Vite base path. [Vite paths](https://vite.dev/guide/build) · [Pages settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
-The owner is reviewing the proposed MIT license. The production build includes third-party copyright and license notices in `dist/third-party-licenses.txt`, including IBM Plex Sans under the SIL Open Font License. The accessibility target is [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/).
+The original code is available under the [MIT license](LICENSE). Third-party materials keep their own licenses. The production build includes third-party copyright and license notices in `dist/third-party-licenses.txt`, including IBM Plex Sans under the SIL Open Font License. The accessibility target is [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/).
