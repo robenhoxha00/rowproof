@@ -1,0 +1,127 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import AxeBuilder from "@axe-core/playwright";
+import os from "node:os";
+
+test("brings the warning into view on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("./");
+  await page.getByText("Try sample reports").click();
+  await expect(page.getByText("Possible lost zeros")).toBeInViewport();
+  await expect(page.getByText("Inspect original rows")).toBeInViewport();
+});
+
+test("sample investigation and local export", async ({ page, browserName }) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (
+      !/^http:\/\/127\.0\.0\.1:4193\/rowproof\/(assets\/[\w.-]+)?$/.test(
+        r.url(),
+      ) ||
+      r.method() !== "GET"
+    )
+      requests.push(r.url());
+  });
+  await page.goto("./");
+  await page.getByText("Try sample reports").click();
+  await expect(page.getByText("Possible lost zeros")).toBeVisible();
+  async function shot(name: string) {
+    if (browserName === "chromium" && process.env.CAPTURE)
+      await page.screenshot({ path: "docs/" + name + ".png" });
+  }
+  await shot("warning");
+  await page.getByText("Inspect original rows").click();
+  await expect(page.getByText('"Ana"').first()).toBeVisible();
+  await page.getByText("Inspect original rows").click();
+  await page.getByRole("button", { name: "modified 1" }).click();
+  await page.locator(".record summary").filter({ hasText: "B7" }).click();
+  await expect(page.getByText('"Paid"').first()).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await shot("change");
+  await page.getByText("Export JSON").click();
+  await shot("export");
+  const pending = page.waitForEvent("download");
+  await page.getByText("Download JSON").click();
+  const report = JSON.parse(
+    await readFile(await (await pending).path(), "utf8"),
+  );
+  expect(report).toMatchObject({
+    schemaVersion: 1,
+    key: "id",
+    totals: { added: 2, modified: 1, removed: 2, unchanged: 1 },
+    warnings: [{ normalizedId: "123" }],
+  });
+  expect(requests).toEqual([]);
+  await page.getByLabel("Search by ID").fill("absent");
+  await expect(page.getByText("No matching records")).toBeVisible();
+  await page.getByLabel("Search by ID").fill("");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (const width of [360, 768, 1440, 720, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
+    await shot("layout" + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(() => {
+    document.body.style.zoom = "200%";
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await page.evaluate(() => {
+    document.body.style.zoom = "100%";
+  });
+  await page.keyboard.press("Tab");
+  expect(
+    await page.evaluate(() =>
+      document.activeElement?.matches(":focus-visible"),
+    ),
+  ).toBeTruthy();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+});
+test("replacement, recovery, scale and cancellation", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("./");
+  const file = (text: string) => ({
+    name: "synthetic.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(text),
+  });
+  const left = page.getByLabel("Yesterday", { exact: true });
+  await left.setInputFiles(file("id,id\n1,a"));
+  await expect(page.getByRole("alert")).toContainText("Duplicate");
+  const bulk = file(
+    "id,value\n" +
+      Array.from({ length: 25000 }, (_, i) => i + ",sample").join("\n"),
+  );
+  await left.setInputFiles(bulk);
+  await page.getByLabel("Today", { exact: true }).setInputFiles(bulk);
+  await expect(page.getByLabel("Shared key")).toBeEnabled();
+  await page.getByLabel("Shared key").selectOption("id");
+  const start = Date.now();
+  await page.getByText("Compare files").click();
+  await expect(page.getByText("unchanged 25000")).toBeVisible();
+  console.log(
+    os.cpus()[0].model,
+    browser.version(),
+    bulk.buffer.length,
+    Date.now() - start,
+  );
+  await left.setInputFiles(file("id,x\n1,a"));
+  await expect(page.getByText("Record changes")).toHaveCount(0);
+  await left.setInputFiles(bulk);
+  await page.getByRole("button", { name: /reset/i }).click();
+  await expect(page.getByLabel("Shared key")).toBeDisabled();
+  await expect(page.getByText("Preview", { exact: false })).toHaveCount(0);
+});
