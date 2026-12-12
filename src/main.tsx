@@ -89,6 +89,8 @@ const empty: Reply = { previews: [], shared: [] };
 function App() {
   const [editing, setEditing] = useState(true);
   const [sources, setSources] = useState<(Source | null)[]>([null, null]);
+  // Both dropzones can finish before React commits the first selection.
+  const latestSources = useRef(sources);
   const [reply, setReply] = useState(empty);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -104,6 +106,7 @@ function App() {
     current.current?.terminate();
     current.current = null;
     setEditing(true);
+    latestSources.current = next;
     setSources(next);
     setReply(empty);
     setKey(column);
@@ -239,7 +242,8 @@ function App() {
             <div className="pair">
               {["Yesterday", "Today"].map((label, i) => {
                 const source = sources[i];
-                const replace = (v: Source) => run(sources.with(i, v));
+                const replace = (v: Source) =>
+                  run(latestSources.current.with(i, v));
                 return (
                   <div key={label}>
                     <h2>
