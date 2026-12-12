@@ -18,7 +18,8 @@ import {
   CircleHelp,
   Table2,
   TriangleAlert,
-  FlaskConical,
+  Play,
+  KeyRound,
 } from "lucide-react";
 import { FileDropzone } from "./FileDropzone";
 import { Button } from "./ui/button";
@@ -147,6 +148,9 @@ function App() {
             <Layers strokeWidth={2.6} />
             Rowproof
           </strong>
+          <span className="local">
+            <LockKeyhole size={14} /> Local processing
+          </span>
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="ghost">
@@ -178,11 +182,31 @@ function App() {
       <main className={result ? "workspace" : "start"}>
         {!result ? (
           <div className="intro">
-            <h1>Compare two CSV files by ID</h1>
-            <p>
-              See what changed between reports, even when rows move or IDs lose
-              zeros.
-            </p>
+            <div>
+              <h1>
+                Compare two CSV files <span>by ID</span>
+              </h1>
+              <p>
+                Spot added, removed and edited rows, even when the order
+                changes.
+              </p>
+              <div className="demo">
+                <Button onClick={sample}>
+                  <Play fill="currentColor" />
+                  Try sample reports
+                </Button>
+                <small>Synthetic data</small>
+              </div>
+            </div>
+            <div aria-hidden="true" className="diagram">
+              {[0, 1, 2].map((level) => (
+                <div key={level}>
+                  {Array.from({ length: 20 }, (_, i) => (
+                    <i key={i} />
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="heading">
@@ -268,7 +292,9 @@ function App() {
             </div>
             <div className="controls">
               <label>
-                Shared key
+                <span>
+                  <KeyRound size={16} /> Shared key
+                </span>
                 <select
                   value={key}
                   disabled={!reply.shared.length}
@@ -277,7 +303,11 @@ function App() {
                     setReply({ ...reply, result: undefined, error: undefined });
                   }}
                 >
-                  <option value="">Select a column</option>
+                  <option value="">
+                    {reply.shared.length
+                      ? "Select a column"
+                      : "Add both files first"}
+                  </option>
                   {reply.shared.map((h) => (
                     <option value={h} key={h}>
                       {h}
@@ -322,18 +352,6 @@ function App() {
           <Results result={result} />
         ) : (
           <>
-            <div className="example">
-              <div className="sample-icon">
-                <FlaskConical />
-              </div>
-              <div>
-                <b>See a comparison in action</b>
-                <p>Explore synthetic reports with a missing pair of zeros.</p>
-              </div>
-              <Button variant="outline" onClick={sample}>
-                Try sample reports <ArrowRight />
-              </Button>
-            </div>
             <p className="limits">
               UTF-8 CSV · 5 MiB, 25,000 rows and 100 columns per file
             </p>
