@@ -1,7 +1,7 @@
 // Adapted from Joyco's single-file dropzone, https://21st.dev/@joyco/components/file-dropzone
 import { useDropzone } from "react-dropzone";
 import { useState } from "react";
-import { FileSpreadsheet, Upload, CheckCircle2 } from "lucide-react";
+import { Table2, Upload, CheckCircle2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
 
@@ -17,7 +17,7 @@ export function FileDropzone({
   const [error, setError] = useState("");
   const { isDragActive, getRootProps, getInputProps, open } = useDropzone({
     multiple: false,
-    noClick: true,
+    noClick: false,
     noKeyboard: true,
     onDrop(accepted, rejected) {
       if (rejected.length || !accepted.length) {
@@ -52,17 +52,20 @@ export function FileDropzone({
         ) : (
           <>
             <div className="paper" aria-hidden="true">
-              <FileSpreadsheet size={32} strokeWidth={1.5} />
+              <Table2 size={24} strokeWidth={1.6} />
               <span>CSV</span>
             </div>
-            <p>{isDragActive ? "Release to select" : "Drop a CSV file here"}</p>
+            <p>{isDragActive ? "Release to select" : "Drop a CSV here"}</p>
           </>
         )}
         <Button
           type="button"
           variant={file ? "ghost" : "outline"}
           size="sm"
-          onClick={open}
+          onClick={(event) => {
+            event.stopPropagation();
+            open();
+          }}
           aria-label={(file ? "Change " : "Choose ") + label + " file"}
         >
           <Upload />

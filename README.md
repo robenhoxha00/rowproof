@@ -4,7 +4,7 @@ Rowproof compares two CSV reports by ID, even if someone rearranged the rows or 
 
 [Open the live demo](https://robenhoxha00.github.io/rowproof/) · [Run locally](#run-locally) · [How it works](#how-it-works) · [![Build and browser tests](https://github.com/robenhoxha00/rowproof/actions/workflows/checks.yml/badge.svg?branch=main&event=push)](https://github.com/robenhoxha00/rowproof/actions/workflows/checks.yml)
 
-![Rowproof flags 00123 and 123 for review](docs/warning.png)
+![Two file selectors and the shared key field](docs/start.png)
 
 ## Try the example
 
@@ -13,13 +13,13 @@ Rowproof compares two CSV reports by ID, even if someone rearranged the rows or 
 3. Select **Modified**, then **B7**. Sam's status changed from Open to Paid.
 4. Choose **Export JSON** to save the complete report, including rows hidden by filters.
 
+![Rowproof flags 00123 and 123 for review](docs/warning.png)
+
 Each sample file contains four rows. Two IDs match across files, one changed and one stayed the same. The other rows account for two additions and two removals. The warning refers to one of each.
 
 [Inspect the changed row](docs/change.png) · [Preview the export](docs/export.png)
 
 ## Compare your own reports
-
-![Two file selectors and the shared key field](docs/start.png)
 
 Drop each report into its box or choose it from your device. Use **Swap files** if the dates are reversed. Open **Preview** to check each report. If the columns look wrong, select comma, semicolon or tab for that file. Pick the shared column that identifies each record and choose **Compare files**. From the results, choose **Edit files** to change your selection.
 

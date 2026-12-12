@@ -3,9 +3,18 @@ import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import os from "node:os";
 
-test("brings the warning into view on a phone", async ({ page }) => {
+test("brings the warning into view on a phone", async ({
+  page,
+  browserName,
+}) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("./");
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  if (browserName === "chromium" && process.env.CAPTURE)
+    await page.screenshot({ path: "docs/layoutStart360.png", fullPage: true });
   await page.getByText("Try sample reports").click();
   await expect(page.getByText("Possible lost zeros")).toBeInViewport();
   await expect(page.getByText("Inspect original rows")).toBeInViewport();
