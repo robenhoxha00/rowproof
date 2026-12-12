@@ -1,4 +1,24 @@
-import { useMemo, useState, useRef, type ReactNode } from "react";
+import {
+  Download,
+  TriangleAlert,
+  Search,
+  ChevronRight,
+  ArrowRight,
+} from "lucide-react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Badge } from "./ui/badge";
+import { Card } from "./ui/card";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  DialogClose,
+} from "./ui/dialog";
+import { useMemo, useState, type ReactNode } from "react";
 import type { Result, Difference } from "./compare";
 
 function Evidence({ row, result }: { row: Difference; result: Result }) {
@@ -44,7 +64,10 @@ function Disclosure({
       className={className}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>{summary}</summary>
+      <summary>
+        <ChevronRight size={16} />
+        {summary}
+      </summary>
       {open && children}
     </details>
   );
@@ -63,7 +86,7 @@ export function Results({ result }: { result: Result }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [warning, setWarning] = useState(0);
-  const dialog = useRef<HTMLDialogElement>(null);
+
   const { warnings, totals, records, schema } = result;
   const group = warnings[warning];
   const flagged = useMemo(() => {
@@ -87,7 +110,10 @@ export function Results({ result }: { result: Result }) {
       {group && (
         <section className="warning">
           <div className="bar">
-            <h2>Possible lost zeros {group.ambiguous ? "· Ambiguous" : ""}</h2>
+            <h2>
+              <TriangleAlert size={19} />
+              Possible lost zeros {group.ambiguous ? "· Ambiguous" : ""}
+            </h2>
             {warnings.length > 1 && (
               <label>
                 Group{" "}
@@ -105,11 +131,10 @@ export function Results({ result }: { result: Result }) {
             )}
           </div>
           <p>
-            Yesterday <code>{group.yesterday.join(", ")}</code> ↔ Today{" "}
-            <code>{group.today.join(", ")}</code>
+            Yesterday <code>{group.yesterday.join(", ")}</code>{" "}
+            <ArrowRight size={17} /> Today <code>{group.today.join(", ")}</code>
           </p>
-          Check the original IDs. Rowproof counts each missing ID as removed and
-          each new ID as added.
+          These IDs still count as removed and added.
           <Disclosure key={warning} summary="Inspect original rows">
             {flagged.map((r) => (
               <Evidence key={r.id} row={r} result={result} />
@@ -117,12 +142,41 @@ export function Results({ result }: { result: Result }) {
           </Disclosure>
         </section>
       )}
-      <section className="panel">
+      <Card className="panel">
         <div className="bar">
           <h2>Record changes</h2>
-          <button onClick={() => dialog.current?.showModal()}>
-            Export JSON
-          </button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button>
+                <Download />
+                Export JSON
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogTitle>Export comparison report</DialogTitle>
+              <DialogDescription>
+                rowproof.json includes source values from both files, including
+                unchanged rows.
+              </DialogDescription>
+              <div className="export-info">
+                {records.length} {records.length === 1 ? "record" : "records"} ·{" "}
+                {warnings.length}{" "}
+                {warnings.length === 1 ? "warning group" : "warning groups"} ·
+                Key <code>{result.key}</code>
+              </div>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline">Cancel</Button>
+                </DialogClose>
+                <DialogClose asChild>
+                  <Button onClick={() => download(result)}>
+                    <Download />
+                    Download JSON
+                  </Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
         <p>
           Yesterday {totals.yesterday} rows · Today {totals.today} rows
@@ -151,17 +205,27 @@ export function Results({ result }: { result: Result }) {
               </button>
             ),
           )}
-          <input
-            aria-label="Search by ID"
-            placeholder="Search by ID"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
-          />
+          <label className="search">
+            <Search size={16} />
+            <Input
+              aria-label="Search by ID"
+              placeholder="Search by ID"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+            />
+          </label>
         </div>
         {!visible.length && <p role="status">No matching records</p>}
+        {!!visible.length && (
+          <div className="columns">
+            <span>Record ID</span>
+            <span>Status</span>
+            <span>Changed fields</span>
+          </div>
+        )}
         {visible.slice(page * 20, page * 20 + 20).map((row) => (
           <Disclosure
             className="record"
@@ -169,8 +233,15 @@ export function Results({ result }: { result: Result }) {
             summary={
               <>
                 <code>{row.id}</code>{" "}
-                <span className={row.status}>{row.status}</span>{" "}
-                {row.changes.map((c) => c.column).join(", ")}
+                <Badge className={row.status}>{row.status}</Badge>{" "}
+                <span>
+                  {row.changes.map((c) => c.column).join(", ") ||
+                    (row.status === "added"
+                      ? "Only in Today"
+                      : row.status === "removed"
+                        ? "Only in Yesterday"
+                        : "No changes")}
+                </span>
               </>
             }
           >
@@ -198,24 +269,7 @@ export function Results({ result }: { result: Result }) {
             </button>
           </div>
         )}
-      </section>
-      <dialog ref={dialog} aria-labelledby="export">
-        <h2 id="export">Export comparison report</h2>
-        <p>
-          rowproof.json contains source values from both files, including
-          unchanged rows.
-        </p>
-        <p>
-          {records.length} records · {warnings.length} warning group
-          {warnings.length === 1 ? "" : "s"} · Key <code>{result.key}</code>
-        </p>
-        <form method="dialog" className="bar">
-          <button>Cancel</button>
-          <button className="primary" onClick={() => download(result)}>
-            Download JSON
-          </button>
-        </form>
-      </dialog>
+      </Card>
     </>
   );
 }

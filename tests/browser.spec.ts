@@ -28,7 +28,10 @@ test("sample investigation and local export", async ({ page, browserName }) => {
   async function shot(name: string) {
     await page.evaluate(() => document.fonts.ready.then(() => true));
     if (browserName === "chromium" && process.env.CAPTURE)
-      await page.screenshot({ path: "docs/" + name + ".png" });
+      await page.screenshot({
+        animations: "disabled",
+        path: "docs/" + name + ".png",
+      });
   }
   await shot("warning");
   await page.getByText("Inspect original rows").click();
@@ -119,6 +122,7 @@ test("replacement, recovery, scale and cancellation", async ({
     bulk.buffer.length,
     Date.now() - start,
   );
+  await page.getByRole("button", { name: "Edit files" }).click();
   await left.setInputFiles(file("id,x\n1,a"));
   await expect(page.getByText("Record changes")).toHaveCount(0);
   await left.setInputFiles(bulk);
@@ -136,4 +140,63 @@ test("renders source cells only for open records", async ({ page }) => {
   await expect(page.locator(".evidence dd")).toHaveCount(8);
   await record.click();
   await expect(page.locator(".evidence")).toHaveCount(0);
+});
+
+test("choose, preview and swap tab and comma separated reports", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("./");
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  if (browserName === "chromium" && process.env.CAPTURE)
+    await page.screenshot({ path: "docs/start.png" });
+  await page.getByRole("button", { name: "How it works" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Yesterday", { exact: true }).setInputFiles({
+    name: "first.tsv",
+    mimeType: "text/tab-separated-values",
+    buffer: Buffer.from("id\titem\n1\told"),
+  });
+  await page.getByLabel("Today", { exact: true }).setInputFiles({
+    name: "second.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("id,item\n1,new"),
+  });
+  await expect(page.getByLabel("Shared key")).toBeEnabled();
+  await page.getByRole("button", { name: "Swap files" }).click();
+  await page.getByRole("button", { name: "Preview" }).first().click();
+  await expect(page.getByRole("cell", { name: "new" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Shared key").selectOption("id");
+  await page.getByRole("button", { name: "Compare files" }).click();
+  await page.locator(".record summary").click();
+  await expect(page.locator(".record p")).toContainText('Before "new"');
+});
+
+test("drop one file per report and recover from a multiple drop", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const zone = page.getByRole("group", { name: "Yesterday report" });
+  for (const count of [2, 1]) {
+    const dataTransfer = await page.evaluateHandle((n) => {
+      const data = new DataTransfer();
+      for (let i = 0; i < n; i++)
+        data.items.add(
+          new File(["id,item\n1,old"], "report" + i + ".csv", {
+            type: "text/csv",
+          }),
+        );
+      return data;
+    }, count);
+    await zone.dispatchEvent("drop", { dataTransfer });
+    await dataTransfer.dispose();
+    if (count === 2)
+      await expect(page.getByRole("alert")).toHaveText(
+        "Choose one file at a time.",
+      );
+  }
+  await expect(zone.getByText("report0.csv")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

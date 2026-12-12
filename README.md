@@ -15,7 +15,9 @@ Each sample file contains four rows. Two IDs match across files, one changed and
 
 ## Compare your own reports
 
-Choose both files and check the previews. If the columns look wrong, select comma, semicolon or tab for that file. Pick the shared column that identifies each record and choose **Compare files**.
+![Two file selectors and the shared key field](docs/start.png)
+
+Drop each report into its box or choose it from your device. Use **Swap files** if the dates are reversed. Open **Preview** to check each report. If the columns look wrong, select comma, semicolon or tab for that file. Pick the shared column that identifies each record and choose **Compare files**. From the results, choose **Edit files** to change your selection.
 
 Use UTF-8 CSV files with a header. Each file can contain up to 25,000 data rows and 100 columns within 5 MiB. Correct blank or duplicate IDs in the source file before retrying. Capitalization and spaces matter. Record numbers count the header and blank lines. A quoted multiline field belongs to one record.
 
@@ -69,6 +71,10 @@ The [comparison engine](src/compare.ts) checks UTF-8 and quoting, then reads fie
 Maps match IDs exactly. A second lookup groups unmatched digit strings after removing leading zeros, keeping one zero for an all-zero ID. Several candidates in a group make it ambiguous. Only shared fields other than the ID count toward modifications.
 
 For N total rows, C columns and B input bytes, expected work is O(B + NC + C²) including header lookups. Input storage, worker copies and comparison results use O(B + NC) space.
+
+## Interface sources
+
+The interface uses [Emerald Slate](https://21st.dev/community/themes/emerald-slate) by serafimcloud. The two file selectors use [react-dropzone](https://react-dropzone.js.org/) and follow the [Joyco dropzone](https://21st.dev/@joyco/components/file-dropzone) interaction pattern. The theme and component references came from 21st.dev. Shared controls use [shadcn/ui](https://ui.shadcn.com/), Radix and Lucide.
 
 ## Deployment and licenses
 

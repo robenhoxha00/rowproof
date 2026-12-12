@@ -8,48 +8,85 @@ import { Results } from "./Results";
 import "./style.css";
 import { Notices } from "./Notices";
 
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  FileDiff,
+  Layers,
+  LockKeyhole,
+  RotateCcw,
+  CircleHelp,
+  Table2,
+  TriangleAlert,
+  FlaskConical,
+} from "lucide-react";
+import { FileDropzone } from "./FileDropzone";
+import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import { Card } from "./ui/card";
+import { Alert, AlertDescription } from "./ui/alert";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "./ui/dialog";
+import {
+  Table,
+  TableHead,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableCell,
+} from "./ui/table";
 function Preview({ report }: { report: Report }) {
   return (
-    <details>
-      <summary>
-        Preview · {report.rows.length} rows ·{" "}
-        {report.delimiter === "\t"
-          ? "Tab"
-          : report.delimiter === ","
-            ? "Comma"
-            : "Semicolon"}
-      </summary>
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label={report.name + " preview"}
-        className="scroll"
-      >
-        <table>
-          <thead>
-            <tr>
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="ghost">
+          <Table2 />
+          Preview
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogTitle>{report.name}</DialogTitle>
+        <DialogDescription>
+          First {report.rows.length} rows ·{" "}
+          {report.delimiter === "\t"
+            ? "Tab"
+            : report.delimiter === ","
+              ? "Comma"
+              : "Semicolon"}{" "}
+          separator
+        </DialogDescription>
+        <Table aria-label={report.name + " preview"}>
+          <TableHeader>
+            <TableRow>
               {report.headers.map((h) => (
-                <th key={h}>{h}</th>
+                <TableHead key={h}>{h}</TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {report.rows.map((r) => (
-              <tr key={r.record}>
+              <TableRow key={r.record}>
                 {r.values.map((v, i) => (
-                  <td key={i}>{v}</td>
+                  <TableCell className="whitespace-pre" key={i}>
+                    {v}
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
+          </TableBody>
+        </Table>
+      </DialogContent>
+    </Dialog>
   );
 }
-
 const empty: Reply = { previews: [], shared: [] };
 function App() {
+  const [editing, setEditing] = useState(true);
   const [sources, setSources] = useState<(Source | null)[]>([null, null]);
   const [reply, setReply] = useState(empty);
   const [key, setKey] = useState("");
@@ -65,6 +102,7 @@ function App() {
   function run(next: (Source | null)[], column = "") {
     current.current?.terminate();
     current.current = null;
+    setEditing(true);
     setSources(next);
     setReply(empty);
     setKey(column);
@@ -76,6 +114,7 @@ function App() {
     current.current = worker;
     function finish(value: Reply) {
       if (current.current !== worker) return;
+      setEditing(!value.result);
       setReply(value);
       setBusy(false);
       worker.terminate();
@@ -98,92 +137,136 @@ function App() {
       "id",
     );
   }
+
+  const result = reply.result;
   return (
     <>
       <header>
-        <div className="wrap bar">
-          <strong className="brand">
-            <span aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>{" "}
+        <nav>
+          <strong>
+            <Layers strokeWidth={2.6} />
             Rowproof
           </strong>
-          <button className="quiet" onClick={() => run([null, null])}>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="ghost">
+                <CircleHelp />
+                How it works
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogTitle>Compare by a unique ID</DialogTitle>
+              <DialogDescription>
+                Choose a CSV for each day. Preview the columns and pick a
+                separator if they look wrong. Select a shared column with a
+                unique value in every row.
+              </DialogDescription>
+              <p>
+                IDs are case-sensitive. Rowproof keeps 00123 and 123 separate
+                and flags them for review. The exported JSON contains both
+                reports, including unchanged records.
+              </p>
+              <p>Files stay in memory. Reset or refresh to clear them.</p>
+            </DialogContent>
+          </Dialog>
+          <Button variant="outline" onClick={() => run([null, null])}>
+            <RotateCcw />
             {busy ? "Cancel and reset" : "Reset"}
-          </button>
-        </div>
+          </Button>
+        </nav>
       </header>
-      <main className="wrap">
-        <div className="bar">
-          <h1>Compare two CSV files by ID</h1>
-          <button
-            className={reply.result ? "quiet" : "primary"}
-            onClick={sample}
-          >
-            Try sample reports
-          </button>
-        </div>
-        <p>
-          Compare files on this device. Refresh to clear them. The sample uses
-          synthetic data.
-        </p>
-        <section className="panel">
-          <div className="inputs">
-            {["Yesterday", "Today"].map((label, i) => {
-              const source = sources[i];
-              const replace = (value: Source) => run(sources.with(i, value));
-              return (
-                <div key={label}>
-                  <b>{label}</b>
-                  <label className="upload">
-                    <input
-                      type="file"
-                      aria-label={label}
-                      accept=".csv,.tsv,.txt"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) replace({ file });
-                        e.target.value = "";
-                      }}
+      <main className={result ? "workspace" : "start"}>
+        {!result ? (
+          <div className="intro">
+            <h1>Compare two CSV files by ID</h1>
+            <p>
+              See what changed between reports, even when rows move or IDs lose
+              zeros.
+            </p>
+          </div>
+        ) : (
+          <div className="heading">
+            <h1>Comparison results</h1>
+            {sources.some((s) => s?.sample) && (
+              <Badge variant="secondary">Synthetic sample</Badge>
+            )}
+          </div>
+        )}
+        {result && !editing && (
+          <div className="sourcebar">
+            <FileDiff />
+            <span>{sources[0]?.file.name}</span>
+            <ArrowRight />
+            <span>{sources[1]?.file.name}</span>
+            <span>
+              Key <code>{key}</code>
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setEditing(true)}
+            >
+              Edit files
+            </Button>
+          </div>
+        )}
+        {editing && (
+          <Card className="setup">
+            <div className="pair">
+              {["Yesterday", "Today"].map((label, i) => {
+                const source = sources[i];
+                const replace = (v: Source) => run(sources.with(i, v));
+                return (
+                  <div key={label}>
+                    <h2>
+                      {label}
+                      <span>{i ? "After" : "Before"}</span>
+                    </h2>
+                    <FileDropzone
+                      key={source?.file.name ?? "empty"}
+                      label={label}
+                      file={source?.file}
+                      choose={(file) => replace({ file })}
                     />
-                    <span>
-                      {source
-                        ? (source.sample ? "Synthetic · " : "") +
-                          source.file.name
-                        : "Choose CSV file"}
-                    </span>
-                    {source && <small>Change file</small>}
-                  </label>
-                  {source && (
-                    <>
-                      <select
-                        aria-label={label + " delimiter"}
-                        value={source.delimiter ?? ""}
-                        onChange={(e) =>
-                          replace({
-                            ...source,
-                            delimiter:
-                              (e.target.value as Delimiter) || undefined,
-                          })
-                        }
-                      >
-                        <option value="">Auto delimiter</option>
-                        <option value=",">Comma</option>
-                        <option value=";">Semicolon</option>
-                        <option value={"\t"}>Tab</option>
-                      </select>
-                      {reply.previews[i] && (
-                        <Preview report={reply.previews[i]} />
-                      )}
-                    </>
-                  )}
-                </div>
-              );
-            })}
-            <div>
+                    {source && (
+                      <div className="filetools">
+                        <select
+                          aria-label={label + " delimiter"}
+                          value={source.delimiter ?? ""}
+                          onChange={(e) =>
+                            replace({
+                              ...source,
+                              delimiter:
+                                (e.target.value as Delimiter) || undefined,
+                            })
+                          }
+                        >
+                          <option value="">Auto separator</option>
+                          <option value=",">Comma</option>
+                          <option value=";">Semicolon</option>
+                          <option value={"\t"}>Tab</option>
+                        </select>
+                        {reply.previews[i] && (
+                          <Preview report={reply.previews[i]} />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <Button
+                variant="outline"
+                size="icon"
+                className="swap"
+                aria-label="Swap files"
+                title="Swap files"
+                disabled={!sources.some(Boolean) || busy}
+                onClick={() => run([...sources].reverse())}
+              >
+                <ArrowLeftRight />
+              </Button>
+            </div>
+            <div className="controls">
               <label>
                 Shared key
                 <select
@@ -202,39 +285,62 @@ function App() {
                   ))}
                 </select>
               </label>
-              <button
-                className="primary"
+              <Button
+                size="lg"
                 disabled={!key || busy}
                 onClick={() => run(sources, key)}
               >
-                Compare files
-              </button>
+                Compare files <ArrowRight />
+              </Button>
             </div>
-          </div>
-          {!sources.some(Boolean) && (
-            <p>UTF-8 CSV · Up to 5 MiB, 25,000 rows and 100 columns per file</p>
-          )}
-        </section>
-        <div role="status" ref={status} tabIndex={-1}>
+          </Card>
+        )}
+        <div
+          role="status"
+          tabIndex={-1}
+          ref={status}
+          className={result ? "sr-only" : "feedback"}
+        >
           {busy
             ? "Reading reports…"
-            : reply.result
-              ? reply.result.warnings.length +
-                (reply.result.warnings.length === 1
-                  ? " ID warning · "
-                  : " ID warnings · ") +
-                reply.result.totals.modified +
-                (reply.result.totals.modified === 1
-                  ? " modified record"
-                  : " modified records")
+            : result
+              ? result.warnings.length +
+                " ID warnings, " +
+                result.totals.modified +
+                " modified"
               : reply.shared.length
-                ? "Choose a shared key to compare."
+                ? "Choose the shared column that identifies each record."
                 : ""}
         </div>
-        {reply.error && <p role="alert">{reply.error}</p>}
-        {reply.result && <Results result={reply.result} />}
+        {reply.error && (
+          <Alert variant="destructive">
+            <TriangleAlert />
+            <AlertDescription>{reply.error}</AlertDescription>
+          </Alert>
+        )}
+        {result ? (
+          <Results result={result} />
+        ) : (
+          <>
+            <div className="example">
+              <div className="sample-icon">
+                <FlaskConical />
+              </div>
+              <div>
+                <b>See a comparison in action</b>
+                <p>Explore synthetic reports with a missing pair of zeros.</p>
+              </div>
+              <Button variant="outline" onClick={sample}>
+                Try sample reports <ArrowRight />
+              </Button>
+            </div>
+            <p className="limits">
+              UTF-8 CSV · 5 MiB, 25,000 rows and 100 columns per file
+            </p>
+          </>
+        )}
         <footer>
-          <Notices />
+          <LockKeyhole size={14} /> <Notices /> Refresh to clear.
         </footer>
       </main>
     </>

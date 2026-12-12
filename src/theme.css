@@ -1,0 +1,85 @@
+/* # Emerald Slate (theme) by serafimcloud, page: https://21st.dev/community/themes/emerald-slate */
+@theme {
+  --color-background: #fcfaf7;
+  --color-foreground: #0f172a;
+  --color-card: #fff;
+  --color-card-foreground: #0f172a;
+  --color-popover: #fcfaf7;
+  --color-popover-foreground: #0f172a;
+  --color-primary: #047857;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #334155;
+  --color-secondary-foreground: #f8fafc;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #526175;
+  --color-accent: #def7ee;
+  --color-accent-foreground: #075c47;
+  --color-destructive: #e11d48;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #e2e8f0;
+  --color-input: #9ba9bc;
+  --color-ring: #059669;
+}
+@custom-variant dark (&:where(.dark, .dark *));
+@layer base {
+  * {
+    border-color: var(--color-border);
+    min-width: 0;
+  }
+  body {
+    color: var(--color-foreground);
+    overflow-wrap: anywhere;
+  }
+  button,
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  select {
+    padding: 0 12px;
+    height: 40px;
+    border: 1px solid var(--color-input);
+    background: white;
+    border-radius: 8px;
+    max-width: 100%;
+    font-size: 14px;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+}
+:focus-visible {
+  outline: 3px solid #2460d2 !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+[data-slot="dialog-content"] {
+  max-height: 92dvh;
+  overflow: auto;
+  background: white;
+}
+[data-slot="dialog-close"] {
+  padding: 4px;
+}
+footer {
+  color: #526175;
+  font-size: 13px;
+  text-align: center;
+  margin: 26px auto;
+  line-height: 1.7;
+}
+footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
