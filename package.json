@@ -12,10 +12,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "build": "vite build",
+    "build": "vite build && node scripts/notices.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "5.3.1",
     "papaparse": "5.7.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

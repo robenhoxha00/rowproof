@@ -6,6 +6,7 @@ import type { Source, Reply } from "./worker";
 import type { Delimiter, Report } from "./compare";
 import { Results } from "./Results";
 import "./style.css";
+import { Notices } from "./Notices";
 
 function Preview({ report }: { report: Report }) {
   return (
@@ -102,7 +103,13 @@ function App() {
       <header>
         <div className="wrap bar">
           <strong className="brand">
-            <span aria-hidden="true">≋</span> Rowproof
+            <span aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>{" "}
+            Rowproof
           </strong>
           <button className="quiet" onClick={() => run([null, null])}>
             {busy ? "Cancel and reset" : "Reset"}
@@ -120,8 +127,8 @@ function App() {
           </button>
         </div>
         <p>
-          Files stay in this tab. Refresh to clear. The example uses synthetic
-          data.
+          Compare files on this device. Refresh to clear them. The sample uses
+          synthetic data.
         </p>
         <section className="panel">
           <div className="inputs">
@@ -146,8 +153,9 @@ function App() {
                       {source
                         ? (source.sample ? "Synthetic · " : "") +
                           source.file.name
-                        : "+ Choose CSV"}
+                        : "Choose CSV file"}
                     </span>
+                    {source && <small>Change file</small>}
                   </label>
                   {source && (
                     <>
@@ -225,6 +233,9 @@ function App() {
         </div>
         {reply.error && <p role="alert">{reply.error}</p>}
         {reply.result && <Results result={reply.result} />}
+        <footer>
+          <Notices />
+        </footer>
       </main>
     </>
   );

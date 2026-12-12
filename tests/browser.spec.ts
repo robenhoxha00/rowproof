@@ -26,6 +26,7 @@ test("sample investigation and local export", async ({ page, browserName }) => {
   await page.getByText("Try sample reports").click();
   await expect(page.getByText("Possible lost zeros")).toBeVisible();
   async function shot(name: string) {
+    await page.evaluate(() => document.fonts.ready.then(() => true));
     if (browserName === "chromium" && process.env.CAPTURE)
       await page.screenshot({ path: "docs/" + name + ".png" });
   }
@@ -110,7 +111,7 @@ test("replacement, recovery, scale and cancellation", async ({
   await expect(page.getByLabel("Shared key")).toBeEnabled();
   await page.getByLabel("Shared key").selectOption("id");
   const start = Date.now();
-  await page.getByText("Compare files").click();
+  await page.getByRole("button", { name: "Compare files" }).click();
   await expect(page.getByText("unchanged 25000")).toBeVisible();
   console.log(
     os.cpus()[0].model,
@@ -124,4 +125,15 @@ test("replacement, recovery, scale and cancellation", async ({
   await page.getByRole("button", { name: /reset/i }).click();
   await expect(page.getByLabel("Shared key")).toBeDisabled();
   await expect(page.getByText("Preview", { exact: false })).toHaveCount(0);
+});
+test("renders source cells only for open records", async ({ page }) => {
+  await page.goto("./");
+  await page.getByText("Try sample reports").click();
+  await expect(page.locator(".record")).toHaveCount(6);
+  await expect(page.locator(".evidence")).toHaveCount(0);
+  const record = page.locator(".record summary").filter({ hasText: "B7" });
+  await record.click();
+  await expect(page.locator(".evidence dd")).toHaveCount(8);
+  await record.click();
+  await expect(page.locator(".evidence")).toHaveCount(0);
 });

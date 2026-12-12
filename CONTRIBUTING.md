@@ -1,7 +1,17 @@
 # Contributing
 
-Use Node 26 LTS and the locked dependencies. Follow the README commands for setup and verification. Run `npx prettier --write src tests` before review.
+Use Node 26 LTS and the lockfile. Follow the [setup and test commands](README.md#run-locally) from the project folder.
 
-Reproduce an issue with a minimal synthetic fixture. Add a failing test first and keep domain rules outside React. For a user-visible change, include keyboard steps and check the built app at 360, 768 and 1440 CSS pixels and 200% scaling. Use local synthetic data in screenshots and issue reports.
+## Reproduce the issue
 
-Describe the behavior change, tests run and remaining limitations in your pull request. Deployment requires a separate manual workflow run from main.
+Use synthetic data. Use the smallest pair of CSV files that shows the problem. Include the separator, key and expected result. Keep personal data out of screenshots, fixtures and issue reports.
+
+## Make the change
+
+Start with a failing test. Keep CSV parsing and comparisons independent of React. Run `npx prettier --write src tests` before review. If you change a dependency, inspect its license and check the notices in the production build.
+
+## Review the result
+
+Run the tests and open the production preview. For interface changes, try the sample with a keyboard. Check focus order, error messages and result announcements with a screen reader. Inspect widths of 360, 768 and 1440 CSS pixels and use the browser's 200% zoom setting.
+
+In the pull request, describe what changed, which checks you ran and any remaining limitations. Deployment requires a separate manual workflow run from main.

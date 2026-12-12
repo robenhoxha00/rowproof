@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useMemo, useState, useRef, type ReactNode } from "react";
 import type { Result, Difference } from "./compare";
 
 function Evidence({ row, result }: { row: Difference; result: Result }) {
@@ -29,6 +29,27 @@ function Evidence({ row, result }: { row: Difference; result: Result }) {
   );
 }
 
+function Disclosure({
+  summary,
+  children,
+  className,
+}: {
+  summary: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className={className}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{summary}</summary>
+      {open && children}
+    </details>
+  );
+}
+
 function download(result: Result) {
   const blob = new Blob([JSON.stringify(result)], { type: "application/json" });
   const link = document.createElement("a");
@@ -45,9 +66,21 @@ export function Results({ result }: { result: Result }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { warnings, totals, records, schema } = result;
   const group = warnings[warning];
-  const ids = new Set(group ? [...group.yesterday, ...group.today] : []);
-  const visible = records.filter(
-    (r) => (filter === "all" || r.status === filter) && r.id.includes(search),
+  const flagged = useMemo(() => {
+    if (!group) return [];
+    const ids = new Set([...group.yesterday, ...group.today]);
+    return records.filter((row) => ids.has(row.id));
+  }, [group, records]);
+  const visible = useMemo(
+    () =>
+      filter === "all" && !search
+        ? records
+        : records.filter(
+            (r) =>
+              (filter === "all" || r.status === filter) &&
+              r.id.includes(search),
+          ),
+    [records, filter, search],
   );
   return (
     <>
@@ -75,23 +108,20 @@ export function Results({ result }: { result: Result }) {
             Yesterday <code>{group.yesterday.join(", ")}</code> ↔ Today{" "}
             <code>{group.today.join(", ")}</code>
           </p>
-          These IDs still count as removed and added. Check the source before
-          matching.
-          <details key={warning}>
-            <summary>Inspect original rows</summary>
-            {records
-              .filter((r) => ids.has(r.id))
-              .map((r) => (
-                <Evidence key={r.id} row={r} result={result} />
-              ))}
-          </details>
+          Check the original IDs. Rowproof counts each missing ID as removed and
+          each new ID as added.
+          <Disclosure key={warning} summary="Inspect original rows">
+            {flagged.map((r) => (
+              <Evidence key={r.id} row={r} result={result} />
+            ))}
+          </Disclosure>
         </section>
       )}
       <section className="panel">
         <div className="bar">
           <h2>Record changes</h2>
           <button onClick={() => dialog.current?.showModal()}>
-            Export JSON ↓
+            Export JSON
           </button>
         </div>
         <p>
@@ -133,12 +163,17 @@ export function Results({ result }: { result: Result }) {
         </div>
         {!visible.length && <p role="status">No matching records</p>}
         {visible.slice(page * 20, page * 20 + 20).map((row) => (
-          <details className="record" key={row.id}>
-            <summary>
-              <code>{row.id}</code>{" "}
-              <span className={row.status}>{row.status}</span>{" "}
-              {row.changes.map((c) => c.column).join(", ")}
-            </summary>
+          <Disclosure
+            className="record"
+            key={row.id}
+            summary={
+              <>
+                <code>{row.id}</code>{" "}
+                <span className={row.status}>{row.status}</span>{" "}
+                {row.changes.map((c) => c.column).join(", ")}
+              </>
+            }
+          >
             {row.changes.map((c) => (
               <p key={c.column}>
                 <b>{c.column}</b> · Before{" "}
@@ -147,7 +182,7 @@ export function Results({ result }: { result: Result }) {
               </p>
             ))}
             <Evidence row={row} result={result} />
-          </details>
+          </Disclosure>
         ))}
         {visible.length > 20 && (
           <div className="bar">

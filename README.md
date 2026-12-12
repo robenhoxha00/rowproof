@@ -1,18 +1,37 @@
 # Rowproof
 
-Compare daily CSV exports by exact ID even when columns and records move. Investigate spreadsheet damage without guessing which records belong together.
+Compare two daily CSV reports by ID. Rows and columns can move. Rowproof shows which values changed and flags IDs that may have lost their leading zeros.
 
-![Synthetic report warning for 00123 and 123](docs/warning.png)
+![Rowproof flags 00123 and 123 for review](docs/warning.png)
 
-## Walkthrough
+## Try the example
 
-Select **Try sample reports** to load [yesterday](fixtures/yesterday.csv) and [today](fixtures/today.csv). Inspect 00123 and 123 in their original rows. They remain separate. Filter to Modified and open B7 to see Open → Paid. Export JSON to preserve the evidence.
+1. Choose **Try sample reports** to compare [yesterday](fixtures/yesterday.csv) with [today](fixtures/today.csv).
+2. Open **Inspect original rows**. The IDs `00123` and `123` might refer to the same person. Rowproof keeps them separate so you can check.
+3. Select **Modified**, then **B7**. Sam's status changed from Open to Paid.
+4. Choose **Export JSON** to save the complete report, including rows hidden by filters.
 
-The four rows on each side produce two additions, two removals, one modification and one unchanged record. Each input reconciles as two unmatched plus two matched rows. One warning overlaps those counts.
+Each sample file contains four rows. Two IDs match across files, one changed and one stayed the same. The other rows account for two additions and two removals. The warning refers to one of each.
 
-## Local setup
+## Compare your own reports
 
-Use Node 26 LTS (tested with 26.13.1) and npm 11. From this directory run
+Choose both files and check the previews. If the columns look wrong, select comma, semicolon or tab for that file. Pick the shared column that identifies each record and choose **Compare files**.
+
+Use UTF-8 CSV files with a header. Each file can contain up to 25,000 data rows and 100 columns within 5 MiB. Correct blank or duplicate IDs in the source file before retrying. Capitalization and spaces matter. Record numbers count the header and blank lines. A quoted multiline field belongs to one record.
+
+If the ID is the only shared column, you can check which records appear in each file. Rowproof lists added and removed columns separately. A wide report with many changes can take more memory to export.
+
+The JSON file uses schema version 1. It includes the key, totals, column changes, warnings and original values for every row. Check the contents before sharing.
+
+## Privacy
+
+Rowproof reads and compares files in your browser. The app keeps inputs in memory and makes no upload requests. Refresh to clear the session. Downloaded reports remain on your device. On GitHub Pages, the host logs visitor IP addresses for security. [GitHub Pages hosting details](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+
+## Run locally
+
+Install Node 26 LTS with npm. Open a terminal in this folder. To start the app, run `npm ci` followed by `npm run dev`. Open the address printed in your terminal, including `/rowproof/`.
+
+For a fresh setup that also installs the test browsers, run
 
 ```sh
 npm ci
@@ -20,9 +39,9 @@ npx playwright install chromium firefox
 npm run dev
 ```
 
-Open the printed URL under `/rowproof/`. For the production preview run `npm run build` followed by `npm run preview`.
+## Check your changes
 
-## Verification
+Stop the development server with Ctrl+C. Run these commands in order.
 
 ```sh
 npm run lint
@@ -32,9 +51,9 @@ npm run build
 npm run test:e2e
 ```
 
-Playwright starts a loopback server and uses one worker. Browser tests use Chromium and Firefox, check request URLs, exercise the sample, and run selected axe accessibility rules. Keyboard and assistive technology review complement automated checks. The scale test generates 25,000 rows per file in memory and times the comparison through visible results.
+Playwright tests the production build in Chromium and Firefox with one worker. It checks sample interactions, network requests, layout and selected accessibility rules. The scale test builds two 25,000-row files in memory. To inspect the build yourself, run `npm run preview`. See [Contributing](CONTRIBUTING.md) for manual checks.
 
-## Design
+## How it works
 
 ```mermaid
 flowchart LR
@@ -45,20 +64,14 @@ flowchart LR
   E --> F[JSON download]
 ```
 
-[Comparison logic](src/compare.ts) decodes UTF-8 strictly and validates quoting before Papa Parse reads arrays with dynamic typing disabled. A header is required. Automatic detection uses the first unquoted comma, semicolon or tab in the header. Override it for unusual headers. Keys and headers preserve whitespace and case. Duplicate and blank keys stop comparison.
+The [comparison engine](src/compare.ts) checks UTF-8 and quoting, then reads fields as strings. It detects the separator from the first unquoted delimiter in the header. [Papa Parse configuration](https://www.papaparse.com/docs.html) · [UTF-8 decoding](https://developer.mozilla.org/en-US/docs/Web/API/TextDecoder/TextDecoder)
 
-Maps join exact strings. Only unmatched ASCII digits enter a second index that strips leading zeros while keeping one zero. This can surface unrelated IDs, so even unique candidates require human review. Shared non-key fields determine modifications. For N total rows, C columns and B input bytes, expected work is O(B + NC + C²) including schema lookups. The inputs, output and worker copies require O(B + NC) space.
+Maps match IDs exactly. A second lookup groups unmatched digit strings after removing leading zeros, keeping one zero for an all-zero ID. Several candidates in a group make it ambiguous. Only shared fields other than the ID count toward modifications.
 
-Each file allows 5 MiB, 25,000 data rows and 100 columns. Wide reports with many changes can consume substantial memory during export. CSV only. No fuzzy matching or automatic repair.
+For N total rows, C columns and B input bytes, expected work is O(B + NC + C²) including header lookups. Input storage, worker copies and comparison results use O(B + NC) space.
 
-See [Papa Parse configuration](https://www.papaparse.com/docs.html) and [fatal UTF-8 decoding](https://developer.mozilla.org/en-US/docs/Web/API/TextDecoder/TextDecoder).
+## Deployment and licenses
 
-## Privacy and delivery
+Pushes and pull requests run checks. To deploy an approved release, select GitHub Actions in Pages settings. Run the workflow manually on main with **deploy** selected. Keep the repository name aligned with the Vite base path. [Vite paths](https://vite.dev/guide/build) · [Pages settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
-Inputs stay in memory. Editing cancels prior work. Refresh clears the session. The saved schema version 1 JSON includes both header arrays and original values for all records, including unchanged rows. Runtime code and workers are served locally from the build.
-
-Pushes and pull requests run checks. For a separately authorized release, select GitHub Actions as the Pages source, then manually run the workflow on main with deploy selected. The [Vite base path](https://vite.dev/guide/build) matches the repository name. See [GitHub Pages configuration](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) and [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
-
-## License
-
-MIT proposed, pending owner approval before public release.
+The owner is reviewing the proposed MIT license. The production build includes third-party copyright and license notices in `dist/third-party-licenses.txt`, including IBM Plex Sans under the SIL Open Font License. The accessibility target is [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/).
